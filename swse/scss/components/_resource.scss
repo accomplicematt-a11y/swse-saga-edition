@@ -1,0 +1,207 @@
+.resource-label {
+  text-transform: uppercase;
+  color: var(--color-foreground);
+  font-weight: 700;
+}
+.resource-block {
+  padding: 3px;
+}
+.center{
+  text-align: center;
+  margin: auto;
+}
+.header-row{
+  height:20px;
+  max-height: 20px;
+  min-height: 20px;
+}
+.search-row{
+  height:30px;
+  max-height: 30px;
+  min-height: 30px;
+}
+.scroll-container{
+  overflow-y: scroll;
+}
+table.fixed{
+  table-layout: fixed;
+  tr {
+    line-height: 28px;
+    td {
+      white-space: nowrap;
+      .direct{
+        text-decoration: underline;
+      }
+
+      span {
+        display: inline-block;
+        width: 100%;
+      }
+
+      span.short{
+        width: 85%;
+      }
+
+      input {
+        display: inline-block;
+        width: 100%;
+      }
+
+      input.short{
+        width: 85%;
+      }
+    }
+  }
+}
+.padding-3{
+  padding: 3px;
+}
+input[type=text].direct{
+  cursor: text;
+}
+input[type=radio].direct{
+  cursor: pointer;
+}
+input[type=checkbox].direct{
+  cursor: pointer;
+}
+.button{
+  cursor: pointer;
+  padding: 3px;
+  text-align: center;
+  margin: auto;
+  background-color: rgba(0,0,0,0.05);
+  border: 1px solid black;
+}
+
+.draggable{
+
+}
+
+.border{
+  border: 1px solid black;
+}
+table.skill {
+  tbody{
+    tr {
+      height: 30px;
+
+      th {
+        text-align: left;
+      }
+    }
+  }
+  thead{
+    tr {
+      height: 35px;
+
+      th {
+        text-align: center;
+        transform: rotate(-25deg);
+      }
+    }
+  }
+}
+
+.warning{
+  opacity: 50%;
+  background-color: var(--color-level-warning);
+}
+
+/* v14test70 (T7): GM over-build overages flag blue with white writing. */
+.overage{
+  background-color: #2456a6;
+  color: white;
+}
+
+.error{
+  opacity: 90%;
+  background-color: var(--color-level-error);
+  color: white;
+}
+
+.shrink{
+  resize: both;
+  display: inline-block;
+}
+.rollEquation{
+  word-wrap: break-word;
+}
+//.container{
+//  height:32px;
+//  width:32px;
+//  border-style: dashed;
+//}
+//.movable{
+//  height:32px;
+//  width:32px;
+//  border-style: solid;
+//  cursor: grab;
+//}
+
+.movable, .container{
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  min-height: 50px;
+}
+.container{
+  border: 1px dotted dimgray;
+}
+.dark-side-button{
+  width: 30px;
+  height: 50px;
+  min-width: 30px;
+  min-height: 50px;
+  padding-top: 17px;
+  padding-left: 5px;
+  text-align: center;
+  border: 1px solid;
+}
+.dark-side-block{
+   width: 380px;
+  max-width: 380px;
+ }
+.dark-side-button.active{
+  background-color: red;
+}
+
+.movable{
+  padding: 17px;
+  text-align: center;
+  border: 1px solid;
+}
+.text-center{
+   text-align: center;
+}
+
+.tiny{
+  width: 25px
+}
+.small{
+  width: 90px
+}
+
+.top{
+  display: block;
+}
+
+.min-width-15{
+
+  min-width: 15px;
+}
+
+.fas{
+  horiz-align: center;
+  min-width: 16px;
+  padding: 3px;
+}
+
+.portrait-container{
+  width: 200px;
+  height: 200px;
+}
+
+.disabled {
+  color: #7a7971;
+}

@@ -1,0 +1,7 @@
+<div class="vehicle-stations-header swse flex-row">
+    {{#each actor.crew.slots as |crew id|}}
+        {{> 'systems/swse/templates/actor/vehicle/vehicle-station.hbs' id=id type=crew.type crew=crew}}
+    {{else}}
+        <p class="swse-empty-stations">No crew stations. Set Crew on Summary (1 or more for a Pilot Slot), or install a system that provides a station.</p>
+    {{/each}}
+</div>

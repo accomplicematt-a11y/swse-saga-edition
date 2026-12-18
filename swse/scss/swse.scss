@@ -1,0 +1,31 @@
+// Import utilities.
+@import 'utils/typography';
+@import 'utils/colors';
+@import 'utils/mixins';
+@import 'utils/variables';
+
+/* Global styles */
+@import 'global/window';
+@import 'global/grid';
+@import 'global/flex';
+
+/* Styles limited to swse sheets */
+.swse {
+  @import 'components/forms';
+  @import 'components/resource';
+  @import 'components/tabs';
+  @import 'components/items';
+  @import 'components/item';
+  @import 'components/species';
+  @import 'components/attack';
+  @import 'components/attributes';
+  @import 'components/ammunition';
+  @import 'components/item_attribute';
+  @import 'components/item_provided_item';
+  @import 'components/vehicle';
+  @import 'components/compendium';
+  @import 'components/change';
+  @import 'components/web';
+}
+@import 'components/chat';
+@import 'components/compendium';

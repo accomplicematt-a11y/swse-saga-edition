@@ -1,0 +1,52 @@
+.flex-center {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.flex-gap-small {
+  gap: 3px;
+}
+
+.flex-between {
+  justify-content: space-between;
+}
+
+.flex-col{
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+
+.flex-row{
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+.flex-row-reverse{
+  flex-direction: row-reverse;
+}
+
+.flex-tight{
+  justify-content: space-evenly;
+}
+
+
+.flex-grow,
+.flex-grow1{
+  flex-grow: 1;
+}
+
+.flex-grow2{
+  flex-grow: 2;
+}
+
+.flex{
+  align-content: stretch;
+  display: flex;
+}
+.flex-wrap    {
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+}
