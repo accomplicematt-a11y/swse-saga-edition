@@ -1,0 +1,110 @@
+import {sizeArray} from "../common/constants.mjs";
+
+export function isOversized(actorSize, itemSize) {
+    return compareSizes(actorSize, itemSize) > 1;
+}
+
+/**
+ *
+ * @param size1
+ * @param size2
+ * @returns {number}
+ */
+export function compareSizes(size1, size2) {
+    if (size1?.name) {
+        size1 = size1.name
+    }
+    if (size2?.name) {
+        size2 = size2.name
+    }
+
+    return sizeArray.indexOf(size2) - sizeArray.indexOf(size1);
+}
+
+/**
+ *
+ * @param size {string|{name:string}}
+ * @param modifier {number}
+ * @returns {string}
+ */
+export function changeSize(size, modifier) {
+    if (size?.name) {
+        size = size.name
+    }
+
+    let index = sizeArray.indexOf(size) + modifier;
+
+    if(index<0){
+        index=0;
+    }
+    if(index>=sizeArray.length){
+        index=sizeArray.length-1;
+    }
+    return sizeArray[index];
+}
+//TODO idk why this is here and not part of item.  i'll look at it later
+export function getSize(actor) {
+    if(actor.items) {
+        for (let item of actor.items || []) {
+            if (sizeArray.includes(item.name)) {
+                return item.name;
+            }
+        }
+    } else if(actor.stripping){
+        let strippings = Object.values(actor.stripping).filter(stripping => stripping.enabled && stripping.value).map(stripping => stripping.label)
+
+        if(strippings.includes("Make Weapon Colossal")){
+            return "Colossal";
+        }
+        if(strippings.includes("Make Weapon Gargantuan")){
+            return "Gargantuan";
+        }
+        if(strippings.includes("Make Weapon Huge")){
+            return "Huge";
+        }
+        if(strippings.includes("Make Weapon Large")){
+            return "Large";
+        }
+        if(strippings.includes("Make Weapon Medium")){
+            return "Medium";
+        }
+        if(strippings.includes("Make Weapon Small")){
+            return "Small";
+        }
+        if(strippings.includes("Make Weapon Tiny")){
+            return "Tiny";
+        }
+    }
+    return actor.system.size
+}
+
+export function getGridSizeFromSize(size) {
+    switch (size) {
+        // v14test70 (T28, research-settled 2026-12-18): the book's size
+        // table (reproduced identically by both SWSE wikis) numbers
+        // every category. Fine/Diminutive/Tiny are <1 square — they
+        // share a square and must enter a target's space to attack it;
+        // 0.5 is the token rendering of that sub-square space.
+        case "Fine":
+        case "Diminutive":
+        case "Tiny":
+            return 0.5;
+        // v14test69: core p.159 gives Small and Medium the same
+        // 1-square fighting space.
+        case "Small":
+        case "Medium":
+            return 1;
+        case "Large":
+            return 2;
+        case "Huge":
+            return 3;
+        case "Gargantuan":
+            return 4;
+        // Colossal is 6x6 OR LARGER per creature: 6 is the book floor;
+        // a creature whose own listed fighting space is bigger is
+        // handled by its data, not by this default. The Colossal
+        // grades (starship scale) stay unmapped, as before.
+        case "Colossal":
+            return 6;
+    }
+}
