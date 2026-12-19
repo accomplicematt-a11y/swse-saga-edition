@@ -2,7 +2,7 @@
   "id": "swse",
   "title": "Star Wars: Saga Edition",
   "description": "The Star Wars: Saga Edition system for FoundryVTT!",
-  "version": "13.2.7-v14test71",
+  "version": "13.2.7-v14test72",
   "compatibility": {
     "minimum": 13,
     "verified": 13,

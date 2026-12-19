@@ -11,6 +11,7 @@ import {
     mergeColor,
     mostBeneficialDamageReduction,
     resolveExpression,
+    resolveWeight,
     toChat,
     toNumber,
     toShortAttribute,
@@ -582,6 +583,28 @@ class SWSEActor extends Actor {
         const derived = this.cargoCapacity || {};
         const derivedCapacity = parseCargoNumber(derived.capacity);
         const derivedLoad = parseCargoNumber(derived.value);
+        // v14test72 (T21): the derived load above is the cargoCapacity
+        // getter's actor-level SUM of "weight" changes over INHERITABLE
+        // items only -- and cargo sitting in the hold is not equipped,
+        // so it is not inheritable and contributed nothing. In the
+        // v14test71 live prove the item-weight trigger therefore never
+        // fired; only the stored Cargo value did. Sum the vehicle's
+        // items directly, per item the way WeightDelegate.carriedWeight
+        // does (the item's own weight-attribute SUM times its quantity,
+        // through resolveWeight, at cost factor 1 -- the delegate's
+        // droid cost factor is a purchase-cost table, not cargo maths),
+        // and take the greater of the two sums: both aim at the same
+        // load, and a blind spot in either must not under-report it
+        // for a safety flag.
+        let directItemLoad = 0;
+        for (const item of this.items?.values?.() ?? []) {
+            const itemWeight = getInheritableAttribute({entity: item, attributeKey: "weight", reduce: "SUM"});
+            const resolvedItemWeight = resolveWeight(isNaN(itemWeight) ? 0 : itemWeight, item?.system?.quantity, 1, this);
+            if (Number.isFinite(resolvedItemWeight)) {
+                directItemLoad += resolvedItemWeight;
+            }
+        }
+        const itemLoad = Math.max(directItemLoad, derivedLoad ?? 0);
         const capacity = storedCapacity ?? derivedCapacity;
         if (capacity === null || capacity <= 0) {
             return false;
@@ -589,7 +612,7 @@ class SWSEActor extends Actor {
         if (storedLoad !== null && storedLoad > capacity) {
             return true;
         }
-        return derivedLoad !== null && derivedLoad > capacity;
+        return itemLoad > capacity;
     }
 
     get cargoCapacity() {
@@ -1561,6 +1584,27 @@ class SWSEActor extends Actor {
         // damageThreshold field. This is a crash guard only; it does not
         // invent a vehicle threshold or change character threshold maths.
         let damageThreshhold = this.system.defense?.damageThreshold?.total;
+        // v14test72 (T9): a vehicle still needs a usable threshold in
+        // this damage path. The vehicle schema carries no derived
+        // damageThreshold field (v14test27), so derive the book vehicle
+        // threshold on the spot -- Fortitude Defense + size modifier +
+        // threshold bonuses, the _resolveDt formula (core pp.146,
+        // 168-169; audit T8) -- from the prepared Fortitude where it
+        // exists and the stored NPC Fortitude otherwise. Without it,
+        // the v14test71 prove's ion hit on a vehicle could never meet
+        // a threshold, so the T9 -2 condition step could never fire
+        // for the class that rule is aimed at. Characters are
+        // untouched: their derived total above always wins, and this
+        // fallback is vehicle-only.
+        if (!Number.isFinite(damageThreshhold) && (this.type === "vehicle" || this.type === "npc-vehicle")) {
+            const fortitude = this.system.defense?.fortitude?.value ?? this.system.defense?.fort?.value;
+            const sizeModifier = this.system?._getDamageThresholdSizeMod?.(this);
+            const thresholdBonus = getInheritableAttribute({entity: this, attributeKey: "damageThresholdBonus", reduce: "SUM"});
+            const derivedThreshold = toNumber(fortitude) + toNumber(sizeModifier) + toNumber(thresholdBonus);
+            if (Number.isFinite(derivedThreshold) && derivedThreshold > 0) {
+                damageThreshhold = derivedThreshold;
+            }
+        }
         const hasDamageThreshold = Number.isFinite(damageThreshhold);
         // v14test60: damage equal to the threshold triggers the
         // condition step (core p.146), in the ion, stun and shared
@@ -1867,6 +1911,16 @@ class SWSEActor extends Actor {
      */
     get takesFullDamageFromIon(){
         if(this.isDroid){
+            return true;
+        }
+
+        // v14test72 (T9): vehicles are in the same full-damage class.
+        // The Ion Damage text (core p.160) names droids, vehicles,
+        // electronic devices and cybernetically enhanced creatures;
+        // the v14test71 live prove had a vehicle HALVED because this
+        // getter only knew droids and implants (isDroid above returns
+        // false for vehicles by design -- the ion class is wider).
+        if (this.type === 'vehicle' || this.type === 'npc-vehicle') {
             return true;
         }
 
