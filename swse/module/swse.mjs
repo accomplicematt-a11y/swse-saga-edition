@@ -305,39 +305,91 @@ async function openTargetListResolutionDialog(sortedOriginal,sortedCurrent) {
     });
 }
 
+// v14test71: the card damage buttons (Damage / Half / Double / Heal)
+// now resolve the chat message they were rendered from and FAIL
+// VISIBLY when anything about the card cannot be resolved. Through
+// v14test70 every failure here was silent: an unparseable
+// data-attack-summary made attackSummaries.map throw inside the async
+// handler (an unhandled rejection, console-only), and a target that
+// could not be found was skipped with a bare continue -- so in the
+// v14test70 live prove a sidebar Damage click could do nothing at all
+// with no signal to the user. The damage maths is unchanged.
 const applyAttack = async (event) => {
     let element = $(event.currentTarget);
     let type = element.data("type")
 
-    const attackSummaries = element.data("attackSummary");
-    let actorUUIDs = attackSummaries.map(a=>a.uuid);
-    let targetActors = game.actors.filter(actor => actorUUIDs.includes(actor.uuid)).reduce((actorMap, actor) => {actorMap[actor.uuid] = actor; return actorMap}, {})
-
-    canvas.tokens.placeables
-        .filter(token => actorUUIDs.includes(token.actor?.uuid))
-        .map(token => token.actor)
-        .reduce((actorMap, actor) => {actorMap[actor.uuid] = actor; return actorMap}, targetActors)
-
-    for (const attackSummary of attackSummaries) {
-        const targetActor = targetActors[attackSummary.uuid]
-
-        if (!targetActor) continue;
-        if (type === "heal") {
-            await targetActor.applyHealing({heal: attackSummary.damage})
-        } else {
-            await targetActor.applyDamage({
-                // v14test21: honor the card buttons. Half halves once
-                // (including an area Half Damage result); Double doubles
-                // the rolled amount before shields/DR.
-                damage: type === "double" ? attackSummary.damage * 2 : attackSummary.damage,
-                affectDamageThreshold: true,
-                damageType: attackSummary.damageType,
-                isLightsaber: attackSummary.isLightsaber === true,
-                skipShields: false,
-                skipDamageReduction: false,
-                halfDamage: type === "half" || (type !== "double" && attackSummary.result === "Half Damage")
-            })
+    try {
+        // The message this button was rendered from. If the card's
+        // message id is known but the message is no longer in the
+        // collection (a stale card), say so instead of applying damage
+        // from a card that no longer exists.
+        const messageElement = typeof element.closest === "function" ? element.closest("[data-message-id]") : null;
+        const messageId = messageElement?.data?.("messageId") ?? messageElement?.dataset?.messageId ?? null;
+        if (messageId && !game.messages?.get(messageId)) {
+            ui.notifications.error(`SWSE: this attack card's chat message (${messageId}) no longer exists, so its damage cannot be applied. Re-roll the attack.`);
+            return;
         }
+
+        // jQuery .data() returns the parsed array when the attribute
+        // holds JSON, but the raw string when it does not parse; the
+        // old code called .map on whatever came back. Accept an array
+        // directly, parse a string, and treat anything else as a
+        // broken card -- visibly.
+        const rawSummaries = element.data("attackSummary");
+        let attackSummaries = rawSummaries;
+        if (typeof rawSummaries === "string") {
+            try {
+                attackSummaries = JSON.parse(rawSummaries);
+            } catch (e) {
+                attackSummaries = null;
+            }
+        }
+        if (!Array.isArray(attackSummaries)) {
+            ui.notifications.error("SWSE: this attack card carries no readable target data, so its damage cannot be applied. Re-roll the attack.");
+            return;
+        }
+
+        let actorUUIDs = attackSummaries.map(a=>a.uuid);
+        let targetActors = game.actors.filter(actor => actorUUIDs.includes(actor.uuid)).reduce((actorMap, actor) => {actorMap[actor.uuid] = actor; return actorMap}, {})
+
+        canvas.tokens.placeables
+            .filter(token => actorUUIDs.includes(token.actor?.uuid))
+            .map(token => token.actor)
+            .reduce((actorMap, actor) => {actorMap[actor.uuid] = actor; return actorMap}, targetActors)
+
+        let applied = 0;
+        let skipped = 0;
+        for (const attackSummary of attackSummaries) {
+            const targetActor = targetActors[attackSummary.uuid]
+
+            if (!targetActor) { skipped++; continue; }
+            applied++;
+            if (type === "heal") {
+                await targetActor.applyHealing({heal: attackSummary.damage})
+            } else {
+                await targetActor.applyDamage({
+                    // v14test21: honor the card buttons. Half halves once
+                    // (including an area Half Damage result); Double doubles
+                    // the rolled amount before shields/DR.
+                    damage: type === "double" ? attackSummary.damage * 2 : attackSummary.damage,
+                    affectDamageThreshold: true,
+                    damageType: attackSummary.damageType,
+                    isLightsaber: attackSummary.isLightsaber === true,
+                    skipShields: false,
+                    skipDamageReduction: false,
+                    halfDamage: type === "half" || (type !== "double" && attackSummary.result === "Half Damage")
+                })
+            }
+        }
+        if (skipped > 0) {
+            ui.notifications.warn(`SWSE: ${skipped} target(s) on this attack card could not be found, so no damage was applied to them.`);
+        }
+        if (applied === 0 && attackSummaries.length > 0) {
+            ui.notifications.warn("SWSE: none of this attack card's targets could be found, so nothing was applied.");
+        }
+    } catch (err) {
+        console.error("SWSE: failed to apply attack card damage", err);
+        ui.notifications.error("SWSE: applying this attack card's damage failed. See the console for details.");
     }
 }
 
@@ -350,6 +402,37 @@ Hooks.on('renderChatMessageHTML', async (message, html) => {
         $(html).find('[data-action="apply-attack"]').click(applyAttack.bind(this));
     }
     if(message.flags.swse.context.type === "damage-result"){
+        await resolveDamageResultMessage(message);
+    }
+
+    return true;
+})
+
+// v14test71: damage-result resolution is exactly-once per message and
+// delete-safe. Through v14test70 the resolution AND the unawaited
+// message.delete() ran inside renderChatMessageHTML, which Foundry
+// fires once per chat app that renders the message -- in v14 the
+// sidebar ChatLog and a popped-out Chat Log are separate apps, so with
+// a popout open (exactly the v14test70 live-prove setup) every
+// damage-result message was resolved and deleted once per render. The
+// redundant delete targets a message the server has already removed
+// and is rejected with "ChatMessage '<id>' does not exist!" -- and
+// because every Damage click mints a NEW damage-result message, each
+// click produced that error with a fresh message id (four clicks, four
+// different ids in the prove), while the actor-side dedup state is
+// written asynchronously, so the duplicate resolutions also raced.
+// The claim below is taken synchronously, before any await, so
+// concurrent renders of the same message cannot both enter; the
+// delete re-checks that the message still exists in the collection
+// and is awaited, with a redundant delete treated as already handled.
+const damageResultResolutionsInFlight = new Set();
+
+async function resolveDamageResultMessage(message) {
+    if (!message?.id || damageResultResolutionsInFlight.has(message.id)) {
+        return false;
+    }
+    damageResultResolutionsInFlight.add(message.id);
+    try {
         let activeGM = game.users.activeGM
         if(activeGM && game.user.id === activeGM.id){
             /**
@@ -368,13 +451,26 @@ Hooks.on('renderChatMessageHTML', async (message, html) => {
             // was already resolved). A missing target -- e.g. a token on
             // another scene -- or an invalid amount stays queued.
             if (targetActor && await targetActor.resolveDamage(message.flags.swse.context.damage, message.timestamp, message.id)) {
-                message.delete();
+                // v14test71: delete only a message that is still in
+                // the collection, await the delete, and treat a
+                // "does not exist" rejection as the duplicate-render
+                // race already handled -- never an error banner.
+                if (game.messages.has(message.id)) {
+                    try {
+                        await message.delete();
+                    } catch (err) {
+                        if (!String(err?.message ?? err).includes("does not exist")) throw err;
+                        console.warn(`SWSE: damage-result message ${message.id} was already removed by another render; nothing further to do.`);
+                    }
+                }
+                return true;
             }
         }
+        return false;
+    } finally {
+        damageResultResolutionsInFlight.delete(message.id);
     }
-
-    return true;
-})
+}
 
 Hooks.on("ready", async function () {
 

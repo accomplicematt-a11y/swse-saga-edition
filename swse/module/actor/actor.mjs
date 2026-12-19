@@ -556,13 +556,40 @@ class SWSEActor extends Actor {
     // v14test70 (T21, Matt ruling 2026-12-18): loading past cargo
     // capacity is ALLOWED, but the moment the load crosses capacity the
     // ship is flagged overweight — no longer capable of liftoff.
+    // v14test71: the v14test70 check read ONLY the cargoCapacity getter
+    // (summed item weights vs the inheritable-attribute capacity), so
+    // the load and capacity a user actually sees and edits on the
+    // sheet -- system.vehicle.cargo.value / .capacity, where the
+    // cargoCapacity change also lands -- never flagged: the v14test70
+    // live prove set Cargo 20 against Capacity 10 by hand, added a
+    // zero-weight crate, and no flag appeared. The flag now fires when
+    // EITHER load crosses the effective capacity: the sheet's stored
+    // Cargo value, or the summed item weights. The effective capacity
+    // is the sheet's stored Capacity (what the user sees), falling
+    // back to the attribute-derived capacity when none is stored.
     get isOverweight() {
         if (this.type !== "vehicle" && this.type !== "npc-vehicle") {
             return false;
         }
-        const {value, capacity} = this.cargoCapacity || {};
-        const capacityNumber = Number(String(capacity ?? "").replace(/,/g, ""));
-        return Number.isFinite(value) && Number.isFinite(capacityNumber) && capacityNumber > 0 && value > capacityNumber;
+        const parseCargoNumber = (v) => {
+            if (v === null || v === undefined || v === "") return null;
+            const n = Number(String(v).replace(/,/g, ""));
+            return Number.isFinite(n) ? n : null;
+        };
+        const storedCargo = this.system?.vehicle?.cargo ?? {};
+        const storedCapacity = parseCargoNumber(storedCargo.capacity);
+        const storedLoad = parseCargoNumber(storedCargo.value);
+        const derived = this.cargoCapacity || {};
+        const derivedCapacity = parseCargoNumber(derived.capacity);
+        const derivedLoad = parseCargoNumber(derived.value);
+        const capacity = storedCapacity ?? derivedCapacity;
+        if (capacity === null || capacity <= 0) {
+            return false;
+        }
+        if (storedLoad !== null && storedLoad > capacity) {
+            return true;
+        }
+        return derivedLoad !== null && derivedLoad > capacity;
     }
 
     get cargoCapacity() {
