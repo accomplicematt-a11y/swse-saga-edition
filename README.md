@@ -36,6 +36,20 @@ touched by a staged build).
   `4d2656e540961bfcd61efb4fc7e4993f6281db0bc387f80bb768350a906a6f42`) is not
   in this repo; it lives with the local project files.
 
+## Install in Foundry VTT
+
+In Foundry VTT, go to **Game Systems -> Install System** and paste this
+manifest URL:
+
+```
+https://github.com/accomplicematt-a11y/swse-saga-edition/releases/latest/download/system.json
+```
+
+That installs the current release (system version `13.2.7-v14test72`,
+tag `13.2.7-v14test72`) and lets Foundry check for updates against the
+same manifest. Release page:
+https://github.com/accomplicematt-a11y/swse-saga-edition/releases/tag/13.2.7-v14test72
+
 ## Layout
 
 - `swse/` — the system itself, unpacked: `system.json`, `module/` (system
@@ -52,4 +66,4 @@ touched by a staged build).
   (`GATED-RESEARCH-2026-12-18.md`), and the staging/live report series for
   builds v14test1–v14test72.
 
-Private repository — Matt's working project backup.
+Public repository (made public 2026-12-19) — Matt's working project backup and the distribution home for this build.

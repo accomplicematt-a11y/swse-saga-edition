@@ -5,7 +5,7 @@
   "version": "13.2.7-v14test72",
   "compatibility": {
     "minimum": 13,
-    "verified": 13,
+    "verified": 14,
     "maximum": 14
   },
   "authors": [
@@ -367,6 +367,8 @@
   },
   "primaryTokenAttribute": "health",
   "secondaryTokenAttribute": "shields",
-  "url": "https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition",
-  "license": "https://creativecommons.org/licenses/by-sa/3.0/legalcode"
+  "url": "https://github.com/accomplicematt-a11y/swse-saga-edition",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/legalcode",
+  "manifest": "https://github.com/accomplicematt-a11y/swse-saga-edition/releases/latest/download/system.json",
+  "download": "https://github.com/accomplicematt-a11y/swse-saga-edition/releases/download/13.2.7-v14test72/system.zip"
 }
